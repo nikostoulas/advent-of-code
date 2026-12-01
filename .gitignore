@@ -1,3 +1,6 @@
 /target
+
 .session
 .data
+
+**/__pycache__/**
