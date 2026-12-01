@@ -59,7 +59,7 @@ impl MultiLineParser {
         self.parsers.pop()
     }
 
-    pub fn iter(&mut self) -> MultiLineParserIterator {
+    pub fn iter<'a>(&'a mut self) -> MultiLineParserIterator<'a> {
         MultiLineParserIterator { parser: self }
     }
 

@@ -1,4 +1,4 @@
-use std::{cmp::Ordering, collections::HashMap};
+use std::collections::HashMap;
 
 pub fn part1(input: String) -> String {
     let nums = parse(&input);

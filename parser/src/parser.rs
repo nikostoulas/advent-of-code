@@ -51,7 +51,7 @@ impl Parser {
         self.characters.clone()
     }
 
-    pub fn iter(&mut self) -> ParserIterator {
+    pub fn iter<'a>(&'a mut self) -> ParserIterator<'a> {
         ParserIterator { parser: self }
     }
 
