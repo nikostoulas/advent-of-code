@@ -7,7 +7,6 @@ import urllib.request
 from html import unescape
 from pathlib import Path
 
-
 USER_AGENT = "advent-of-code personal helpers (python urllib)"
 
 

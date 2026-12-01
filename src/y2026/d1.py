@@ -1,4 +1,5 @@
 from math import prod
+
 from helpers import puzzle_input, read_input, sample_input, submit
 
 
