@@ -34,6 +34,16 @@ def read_input(sample: str | None = None) -> str:
     return fetch_input(caller_file)
 
 
+def sample_input() -> str:
+    """Return the scraped/cached sample, regardless of --sample (for tests)."""
+    return fetch_sample(Path(inspect.stack()[1].filename).resolve())
+
+
+def puzzle_input() -> str:
+    """Return the real/cached input, regardless of --sample (for tests)."""
+    return fetch_input(Path(inspect.stack()[1].filename).resolve())
+
+
 def fetch_input(caller_file: Path) -> str:
     cache = input_file(caller_file)
     if cache.exists():

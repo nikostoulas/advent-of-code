@@ -9,6 +9,10 @@ dependencies = [
 [tool.uv.sources]
 aoc-parser = { path = "parser", editable = true }
 
+[tool.poe.tasks]
+run = "python main.py"
+test = "python main.py --test"
+
 [tool.pyright]
 venvPath = "."
 venv = ".venv"

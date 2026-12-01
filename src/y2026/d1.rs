@@ -16,28 +16,16 @@ pub fn part2(input: String) -> String {
 
 pub fn sorted(nums: Vec<usize>) -> Vec<(usize, usize)> {
     let mut map: HashMap<usize, usize> = HashMap::new();
-    nums.iter().for_each(|n| {
-        map.entry(*n).and_modify(|e| *e += 1).or_insert(1);
-    });
-    let mut array = map.into_iter().collect::<Vec<(usize, usize)>>();
-
-    array.sort_by(|a, b| {
-        if a.1 < b.1 {
-            Ordering::Greater
-        } else {
-            Ordering::Less
-        }
-    });
+    for n in nums {
+        *map.entry(n).or_insert(0) += 1;
+    }
+    let mut array: Vec<(usize, usize)> = map.into_iter().collect();
+    array.sort_unstable_by(|a, b| b.1.cmp(&a.1)); // descending by count
     array
 }
 
 fn parse(input: &str) -> Vec<usize> {
-    let nums: Vec<usize> = input
-        .split('\n')
-        .filter(|s| !s.is_empty())
-        .map(|s| s.parse().unwrap())
-        .collect();
-    nums
+    input.lines().filter_map(|s| s.parse().ok()).collect()
 }
 
 #[cfg(test)]
