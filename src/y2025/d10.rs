@@ -1,6 +1,5 @@
-use std::cmp::Ordering;
-use std::collections::{HashSet, VecDeque};
-use std::ops::Range;
+use itertools::{repeat_n, Itertools};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct Machine {
@@ -10,53 +9,12 @@ struct Machine {
 }
 
 impl Machine {
-    fn new(lights: Vec<char>, mut buttons: Vec<Vec<usize>>, joltage: Vec<usize>) -> Machine {
-        buttons.sort_by(|a, b| {
-            if a.len() > b.len() {
-                Ordering::Greater
-            } else if a.len() == b.len() {
-                if a[0] > b[0] {
-                    Ordering::Greater
-                } else {
-                    Ordering::Less
-                }
-            } else {
-                Ordering::Less
-            }
-        });
-
+    fn new(lights: Vec<char>, buttons: Vec<Vec<usize>>, joltage: Vec<usize>) -> Machine {
         Machine {
             lights,
             buttons,
             joltage,
         }
-    }
-
-    fn range(&self, button: &Vec<usize>) -> Range<usize> {
-        let max_step = button.iter().map(|b| self.joltage[*b]).min().unwrap();
-        let other_buttons = self
-            .buttons
-            .iter()
-            .filter(|b| b != &button)
-            .collect::<Vec<&Vec<usize>>>();
-        let only_buttons = button
-            .iter()
-            .filter(|b| {
-                other_buttons
-                    .iter()
-                    .all(|other_button| other_button.iter().all(|ob| &ob != b))
-            })
-            .collect::<Vec<&usize>>();
-
-        let min_step = only_buttons
-            .iter()
-            .map(|b| self.joltage[**b])
-            .min()
-            .unwrap_or(0);
-        if only_buttons.iter().any(|b| self.joltage[**b] != min_step) {
-            return 0..0;
-        }
-        min_step..max_step + 1
     }
 }
 
@@ -67,9 +25,9 @@ pub fn part1(input: String) -> String {
 }
 
 pub fn part2(input: String) -> String {
-    let mut machines = parse_input(&input);
+    let machines = parse_input(&input);
 
-    machines.iter_mut().map(dfs).sum::<usize>().to_string()
+    machines.into_iter().map(solve_2).sum::<usize>().to_string()
 }
 
 fn parse_input(input: &str) -> Vec<Machine> {
@@ -140,94 +98,59 @@ fn bfs(machine: &Machine) -> usize {
             }
         }
     }
-
     0
 }
 
-fn dfs(machine: &mut Machine) -> usize {
-    let max_array = machine
-        .buttons
-        .iter()
-        .map(|b| b.iter().map(|b| machine.joltage[*b]).min().unwrap())
-        .collect::<Vec<usize>>();
-    let max = max_array.iter().product::<usize>();
-    println!(" Max {} attempts for machine {:?}", max, machine.joltage);
-    walk(machine).unwrap()
+fn solve_2(machine: Machine) -> usize {
+    let mut lights_results = HashMap::new();
+    let mut patterns = HashMap::new();
+    for button_pressed in repeat_n([0, 1], machine.buttons.len()).multi_cartesian_product() {
+        let mut jolts = vec![0; machine.joltage.len()];
+        for (i, p) in button_pressed.iter().enumerate() {
+            for j in &machine.buttons[i] {
+                jolts[*j] += p;
+            }
+        }
+        let lights = jolts.iter().map(|j| j % 2).collect::<Vec<usize>>();
+        lights_results.insert(button_pressed.clone(), jolts);
+        patterns
+            .entry(lights)
+            .and_modify(|a: &mut Vec<Vec<usize>>| a.push(button_pressed.clone()))
+            .or_insert(vec![button_pressed]);
+    }
+    pattern_value(&machine.joltage, &patterns, &lights_results)
 }
 
-fn walk(machine: &mut Machine) -> Option<usize> {
-    if machine.joltage.iter().all(|v| v == &0) {
-        println!("found  for machine {:?}", machine.joltage);
-        return Some(0);
+fn pattern_value(
+    joltage: &[usize],
+    patterns: &HashMap<Vec<usize>, Vec<Vec<usize>>>,
+    lights_results: &HashMap<Vec<usize>, Vec<usize>>,
+) -> usize {
+    if joltage.iter().all(|j| *j == 0) {
+        return 0;
     }
-    if machine.buttons.is_empty() {
-        return None;
-    }
+    let mut total = usize::MAX;
+    let lights = joltage.iter().map(|j| j % 2).collect::<Vec<usize>>();
+    let default = vec![];
+    let p = patterns.get(&lights).unwrap_or(&default);
+    for pattern in p {
+        let jolt = lights_results.get(pattern).unwrap();
+        if joltage.iter().zip(jolt.iter()).any(|(j, d)| d > j) {
+            continue;
+        }
 
-    let button = machine.buttons.pop().unwrap();
-
-    for step in machine.range(&button).rev() {
-        button.iter().for_each(|b| machine.joltage[*b] -= step);
-        let res = walk(machine);
-        button.iter().for_each(|b| machine.joltage[*b] += step);
-
-        if let Some(res) = res {
-            // println!(
-            //     "Found step {}, res {} for machine {:?} and button {:?}",
-            //     step,
-            //     res + step,
-            //     machine.joltage,
-            //     button
-            // );
-            return Some(step + res);
+        let new_joltage = joltage
+            .iter()
+            .zip(jolt.iter())
+            .map(|(j, d)| (j - d) / 2)
+            .collect::<Vec<usize>>();
+        let new_solve = pattern_value(&new_joltage, patterns, lights_results);
+        if new_solve < usize::MAX {
+            total = total.min(pattern.iter().sum::<usize>() + 2 * new_solve);
         }
     }
-    machine.buttons.push(button);
-
-    None
+    total
 }
-
-// fn bfs_part2(machine: &Machine) -> usize {
-//     let initial = vec![0; machine.joltage.len()];
-//     let mut seen = HashSet::new();
-//     let mut queue = VecDeque::new();
-//     queue.push_back((initial.clone(), 0));
-//     seen.insert(initial);
-//
-//     // println!("trying for {:?}", machine.buttons);
-//     while !queue.is_empty() {
-//         let curr = queue.pop_front().unwrap();
-//
-//         if curr.0 == machine.joltage {
-//             // println!("found {} for machine {:?}", curr.1, machine.joltage);
-//             return curr.1;
-//         }
-//         for button in machine.buttons.iter() {
-//             let mut pattern = curr.0.clone();
-//
-//             let max_step = button
-//                 .iter()
-//                 .map(|b| machine.joltage[*b] - pattern[*b])
-//                 .min()
-//                 .unwrap();
-//             let mut step = max_step;
-//             if max_step == 0 {
-//                 continue;
-//             }
-//
-//             button.iter().for_each(|b| pattern[*b] += step);
-//             if machine.joltage == vec![10, 33, 17, 21, 40, 2, 55] {
-//                 println!(" step: {}, button: {:?} -> new {:?}", step, button, pattern);
-//             }
-//             if !seen.contains(&pattern) {
-//                 seen.insert(pattern.clone());
-//                 queue.push_back((pattern, curr.1 + step));
-//             }
-//         }
-//     }
-//     println!("not found  for machine {:?}", machine.joltage);
-//     0
-// }
 
 fn toggle(pattern: &mut [char], place: &usize) {
     match pattern[*place] {
@@ -254,20 +177,19 @@ mod tests {
     #[test]
     fn test_example_part2() {
         let result = part2(INPUT.to_string());
-        assert_eq!(result, "34");
+        assert_eq!(result, "33");
     }
 
     #[test]
     #[cfg(feature = "test_input")]
     fn test_part1_input() {
-        assert_eq!(part1(input_file()), "4781235324");
+        assert_eq!(part1(input_file()), "507");
     }
 
     #[test]
     #[cfg(feature = "test_input")]
-    #[cfg(feature = "test_slow")]
     fn test_part2_input() {
-        assert_eq!(part2(input_file()), "1566935900");
+        assert_eq!(part2(input_file()), "18981");
     }
 
     #[cfg(feature = "test_input")]
