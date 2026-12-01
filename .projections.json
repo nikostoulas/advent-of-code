@@ -1,0 +1,11 @@
+{
+  "src/*.rs": {
+    "alternate": ".data/{}.txt",
+    "type": "source"
+  },
+  ".data/*.txt": {
+    "alternate": "src/{}.rs",
+    "type": "data"
+  }
+}
+

@@ -5,6 +5,8 @@ pub mod y2025;
 pub mod y2024;
 #[path = "y2023/mod.rs"]
 pub mod y2023;
+#[path = "y2026/mod.rs"]
+pub mod y2026;
 /// Selects the function for the given year, day, and part
 pub fn select_function(
     year: u32,
@@ -15,6 +17,7 @@ pub fn select_function(
         2025 => Ok(y2025::select_function(day, part)?),
         2024 => Ok(y2024::select_function(day, part)?),
         2023 => Ok(y2023::select_function(day, part)?),
+        2026 => Ok(y2026::select_function(day, part)?),
         _ => Err("Invalid year!".into()),
     }
 }
