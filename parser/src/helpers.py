@@ -69,10 +69,10 @@ def fetch_sample(caller_file: Path) -> str:
     )
     # Prefer the first block after "for example", else the first block at all.
     block = r"<pre><code>(.*?)</code></pre>"
-    example = re.search(r"for example", html, re.I)
+    example = re.search(r"for example", html, re.IGNORECASE)
     match = (
-        example and re.compile(block, re.S).search(html, example.end())
-    ) or re.search(block, html, re.S)
+        example and re.compile(block, re.DOTALL).search(html, example.end())
+    ) or re.search(block, html, re.DOTALL)
     if not match:
         raise ValueError(f"No example block found for {year} day {day}")
     sample = unescape(re.sub(r"<[^>]+>", "", match.group(1)))
@@ -132,7 +132,7 @@ def submit(solution, part: int) -> str | None:
         print(f"Submission failed: HTTP {e.code}")
         return None
 
-    main = re.search(r"<main>(.*?)</main>", html, re.S)
+    main = re.search(r"<main>(.*?)</main>", html, re.DOTALL)
     text = unescape(re.sub(r"<[^>]+>", "", main.group(1) if main else html)).strip()
     text = re.sub(r"\s+", " ", text)
     print(text)
