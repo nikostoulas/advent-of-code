@@ -46,13 +46,13 @@ def puzzle_input() -> str:
 def fetch_input(caller_file: Path) -> str:
     cache = input_file(caller_file)
     if cache.exists():
-        return cache.read_text()
+        return cache.read_text().strip()
 
     year, day = _year_day(caller_file)
     print(f"Downloading input for {year} day {day}...", file=sys.stderr)
     data = _request(
         caller_file.parents[2], f"https://adventofcode.com/{year}/day/{day}/input"
-    )
+    ).strip()
     cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_text(data)
     return data
@@ -61,7 +61,7 @@ def fetch_input(caller_file: Path) -> str:
 def fetch_sample(caller_file: Path) -> str:
     cache = input_file(caller_file, ".sample")
     if cache.exists():
-        return cache.read_text()
+        return cache.read_text().strip()
 
     year, day = _year_day(caller_file)
     html = _request(
@@ -75,7 +75,7 @@ def fetch_sample(caller_file: Path) -> str:
     ) or re.search(block, html, re.DOTALL)
     if not match:
         raise ValueError(f"No example block found for {year} day {day}")
-    sample = unescape(re.sub(r"<[^>]+>", "", match.group(1)))
+    sample = unescape(re.sub(r"<[^>]+>", "", match.group(1))).strip()
 
     cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_text(sample)
